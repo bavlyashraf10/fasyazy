@@ -1,7 +1,7 @@
 // Fasyazy service worker: keeps the app shell available offline-ish and installable.
 // Never caches API calls (they go to supabase.co and always need fresh data).
-const CACHE = 'fasyazy-v3';
-const SHELL = ['./', 'index.html', 'style.css?v=1', 'app.js?v=3', 'teams.js?v=3', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'fasyazy-v4';
+const SHELL = ['./', 'index.html', 'style.css?v=1', 'app.js?v=4', 'teams.js?v=4', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

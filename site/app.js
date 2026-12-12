@@ -250,6 +250,7 @@ function render() {
   ].map((b) => `<button class="${S.tab === b[0] ? 'on' : ''}" data-act="tab" data-v="${b[0]}">${b[3] ? '<span class="dot"></span>' : ''}<i class="ti ${b[1]}"></i>${b[2]}</button>`).join('')}</div></nav>`;
   fixImgs();
   tick();
+  if (document.getElementById('gbtn-link')) renderGoogle('gbtn-link', 'link');
 }
 function fixImgs() {
   app.querySelectorAll('img[data-ab]').forEach((im) => {
@@ -508,7 +509,7 @@ function cab() {
   let x = `<div style="text-align:center;margin:6px 0 14px"><div style="display:flex;justify-content:center">${av(me.id, 76, 'var(--lime)')}</div><div class="h" style="font-size:28px;margin-top:8px;line-height:1.2">${esc(me.name)}</div>
     <div class="row" style="justify-content:center;margin-top:4px"><span class="pill" style="background:var(--card2)">المركز ${srow.rank || '-'}</span><span class="pill" style="background:var(--card2)">${srow.pts || 0} نقطة</span><button class="pill" style="background:var(--card2);color:var(--mu)" data-act="profile"><i class="ti ti-pencil"></i> عدّل</button></div></div>`;
   x += `<div class="ttl">خزانة ألقابك</div><div class="grid2" style="margin-bottom:12px">${['fahl', 'naeb', 'exact', 'abugesa', 'simeone', 'joker'].map((k) => `<div class="cd" style="margin:0;display:flex;align-items:center;gap:10px;padding:10px"><span style="width:44px;height:44px;border-radius:50%;background:${TITLE[k].c}26;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ${TITLE[k].i}" style="font-size:24px;color:${TITLE[k].c}"></i></span><div style="min-width:0"><div class="h" style="font-size:26px;line-height:1.1;color:${TITLE[k].c}">${c[k] || 0}</div><div class="mu" style="white-space:nowrap">${TITLE[k].t}</div></div></div>`).join('')}</div>`;
-  if (S.glinked === false) x += `<div class="cd" style="padding:14px"><div style="font-weight:600;margin-bottom:4px">اربط حسابك بجوجل</div><div class="mu" style="margin-bottom:10px">عشان تدخل بضغطة من أي موبايل من غير الرقم السري</div>${GBTN('اربط بجوجل', 'link-google')}</div>`;
+  if (S.glinked === false) x += `<div class="cd" style="padding:14px"><div style="font-weight:600;margin-bottom:4px">اربط حسابك بجوجل</div><div class="mu" style="margin-bottom:10px">عشان تدخل بضغطة من أي موبايل من غير الرقم السري</div>${GBOX('gbtn-link')}</div>`;
   x += seasonPicksCard() + partyCard() + shillaCabinet();
   if (me.admin) x += adminCard();
   x += `<div class="row" style="justify-content:center;margin:18px 0 6px"><button class="b3" data-act="logout"><i class="ti ti-logout"></i> خروج</button></div>`;
@@ -589,13 +590,49 @@ function profileSheet() {
 }
 
 // ---------- auth screens ----------
-const sbc = window.supabase ? window.supabase.createClient(SB, KEY, {
-  auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, storageKey: 'fz_sb' },
-}) : null;
+const GOOGLE_CLIENT_ID = '992962955526-lm551hgc11aaed9a64rrak15g08rodut.apps.googleusercontent.com';
 const invite = () => LS.get('fz_inv');
 const LOGO = `<div style="text-align:center;margin:34px 0 20px"><div class="h" style="font-size:64px;color:var(--lime);line-height:1">فسيازي</div><div style="font-size:16px;margin-top:6px">دوري توقعات الشلة</div>
   <div class="row" style="justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap">${['ti-crown', 'ti-target', 'ti-cards', 'ti-mood-sad', 'ti-zzz'].map((i, k) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center"><i class="ti ${i}" style="font-size:20px;color:${['#C6F432', '#FFD23F', '#FF9F43', '#FF4D8D', '#B9A3FF'][k]}"></i></span>`).join('')}</div></div>`;
-const GBTN = (label, a) => `<button class="b1" data-act="${a || 'google'}" style="background:#fff;color:#1F1F1F"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg> ${label}</button>`;
+const GBOX = (id) => `<div id="${id}" class="gbox" style="display:flex;justify-content:center;min-height:46px"><span class="mu">بنجهز زرار جوجل...</span></div>`;
+
+// Google Identity Services: renders Google's own button; the ID token goes to our google-auth function
+let gisInit = false;
+function renderGoogle(id, mode) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const g = window.google && window.google.accounts && window.google.accounts.id;
+  if (!g) { setTimeout(() => renderGoogle(id, mode), 400); return; }
+  S.gmode = mode;
+  if (!gisInit) {
+    g.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r) => onGoogle(r.credential), ux_mode: 'popup', auto_select: false, itp_support: true, use_fedcm_for_prompt: true });
+    gisInit = true;
+  }
+  el.innerHTML = '';
+  g.renderButton(el, { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: mode === 'link' ? 'continue_with' : 'signin_with', locale: 'ar', width: Math.min(340, Math.max(220, el.clientWidth || 300)) });
+}
+async function gauth(body) {
+  let r;
+  try {
+    r = await fetch(`${SB}/functions/v1/google-auth`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e) { const er = new Error('net'); er.code = 'net'; throw er; }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) { const er = new Error(d.error || 'net'); er.code = d.error || 'net'; throw er; }
+  return d;
+}
+async function onGoogle(credential) {
+  S.gcred = credential;
+  try {
+    if (S.gmode === 'link') {
+      await gauth({ mode: 'link', credential, token: TOKEN });
+      S.glinked = true; toast('حسابك اتربط بجوجل'); render();
+      return;
+    }
+    const d = await gauth({ mode: 'login', credential });
+    if (d.token) return signedIn(d.token);
+    S.gname = d.name; S.authMode = 'gjoin'; renderAuth();
+  } catch (e) { toast(errText(e), true); }
+}
 
 function renderAuth() {
   if (S.authMode === 'login') return loginView();
@@ -607,13 +644,15 @@ function welcomeView() {
   const inv = invite();
   app.innerHTML = LOGO + `<div class="cd" style="padding:18px 16px;text-align:center">
     <div style="font-size:15px;margin-bottom:14px">${inv ? 'اتعزمت على دوري الشلة 🎉 ادخل بحساب جوجل وخلاص' : 'ادخل بحساب جوجل بتاعك'}</div>
-    ${GBTN('ادخل بجوجل')}<div class="err" id="gerr" style="margin-top:8px"></div></div>
+    ${GBOX('gbtn')}<div class="err" id="gerr" style="margin-top:8px"></div></div>
     <div class="mu" style="text-align:center;line-height:2">
       <button class="mu" data-act="to-login" style="padding:4px"><span style="color:var(--cyan)">ادخل بالاسم والرقم السري</span></button><br>
       ${inv ? '<button class="mu" data-act="to-join" style="padding:4px">مش عايز جوجل؟ <span style="color:var(--cyan)">اعمل حساب باسم ورقم سري</span></button>' : 'أول مرة؟ محتاج لينك الدعوة من الجروب'}</div>`;
+  renderGoogle('gbtn', 'login');
 }
 function googleJoinView() {
   const inv = invite();
+  if (!S.gcred) return welcomeView();
   if (!inv) {
     app.innerHTML = LOGO + `<div class="cd empty"><i class="ti ti-link"></i>حساب جوجل بتاعك لسه مش في الشلة.<br>افتح لينك الدعوة اللي في الجروب وجرب تاني.</div>
       <div style="text-align:center"><button class="b3" data-act="gsignout"><i class="ti ti-arrow-right"></i> رجوع</button></div>`;
@@ -640,21 +679,9 @@ function loginView() {
     <div class="err" id="lerr"></div><button class="b1" data-act="login">ادخل <i class="ti ti-chevron-left"></i></button></div>
     <div class="mu" style="text-align:center;line-height:1.8"><button class="mu" data-act="to-welcome" style="padding:6px"><span style="color:var(--cyan)">ادخل بجوجل</span></button><br>نسيت رقمك السري؟ كلم الأدمن يعملك واحد جديد</div>`;
 }
-async function googleSignIn(link) {
-  if (!sbc) return toast(ERR.net, true);
-  LS.set('fz_oauth', '1');
-  if (link) LS.set('fz_link', '1');
-  const { error } = await sbc.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_URL } });
-  if (error) { LS.del('fz_oauth'); LS.del('fz_link'); toast('جوجل مش شغال دلوقتي، جرب تاني أو ادخل بالرقم السري', true); }
-}
-async function authRpc(fn, args) {
-  const { data, error } = await sbc.rpc(fn, args || {});
-  if (error) { const e = new Error(error.message); e.code = error.message; throw e; }
-  return data;
-}
 function logout(silent) {
   if (TOKEN && !silent) rpc('logout', { p_token: TOKEN }).catch(() => {});
-  if (sbc) sbc.auth.signOut({ scope: 'local' }).catch(() => {});
+  if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect();
   TOKEN = null; LS.del('fz_token'); S.st = null; S.drafts = {}; S.pi = null; S.authMode = null;
   closeSheet(); renderAuth();
 }
@@ -782,15 +809,13 @@ const act = {
   'to-login'() { S.authMode = 'login'; renderAuth(); },
   'to-join'() { S.authMode = 'join'; renderAuth(); },
   'to-welcome'() { S.authMode = null; renderAuth(); },
-  google() { googleSignIn(false); },
-  'link-google'() { googleSignIn(true); },
-  gsignout() { logout(true); },
+  gsignout() { S.gcred = null; logout(true); },
   async gjoin(_, el) {
     const name = document.getElementById('gname').value, errEl = document.getElementById('jerr');
     if (name.trim().length < 2) { errEl.textContent = ERR.name_format; return; }
     el.disabled = true;
     try {
-      const d = await authRpc('join_league_google', { p_invite: invite(), p_name: name, p_color: S.joinColor, p_admin: LS.get('fz_adm') || null });
+      const d = await gauth({ mode: 'join', credential: S.gcred, invite: invite(), name, color: S.joinColor, admin: LS.get('fz_adm') || null });
       signedIn(d.token);
     } catch (e) { errEl.textContent = errText(e); el.disabled = false; }
   },
@@ -847,32 +872,10 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.in
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // ---------- start ----------
-async function boot() {
+(function boot() {
   const q = new URLSearchParams(location.search);
   if (q.get('i')) { LS.set('fz_inv', q.get('i')); if (q.get('a')) LS.set('fz_adm', q.get('a')); }
-  const back = LS.get('fz_oauth') || q.get('code');
-  let session = null;
-  if (sbc && back) {
-    try { session = (await sbc.auth.getSession()).data.session; } catch (e) { session = null; }
-    LS.del('fz_oauth');
-  }
-  if (q.get('error_description')) toast('جوجل رفض الدخول، جرب تاني', true);
   cleanUrl();
-  if (TOKEN) {
-    if (session && LS.get('fz_link')) {
-      LS.del('fz_link');
-      try { await authRpc('link_google', { p_token: TOKEN }); toast('حسابك اتربط بجوجل'); } catch (e) { toast(errText(e), true); }
-    }
-    return load();
-  }
-  if (session) {
-    try {
-      const r = await authRpc('google_session');
-      if (r.token) return signedIn(r.token);
-      S.gname = r.name; S.authMode = 'gjoin';
-    } catch (e) { toast(errText(e), true); }
-  }
-  renderAuth();
-}
-boot();
+  if (TOKEN) load(); else renderAuth();
+})();
 })();

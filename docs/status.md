@@ -13,9 +13,10 @@
   Test members removed.
 
 ## Now
-- 2026-12-12: switching to Google sign-in (migration 0004 + app). Code is live; waiting for Bavly to finish the
-  Google Auth Platform + Supabase provider setup, then test a real Google sign-in and link his PIN account.
-- Bavly joined as admin (PIN). Friends not invited yet.
+- 2026-12-12: Google sign-in via Google Identity Services + `google-auth` edge function (migration 0005) is live.
+  Bavly (admin, PIN account) should link Google from خزانتي, then share the invite link.
+- A leftover test member "تست جوجل" may still exist (Supabase asked for a delete confirmation that got no answer);
+  Bavly can remove it from خزانتي → الشلة → شيله.
 
 ## Open questions (defaults in use until Bavly says otherwise)
 - Joker does not double the first-goalscorer bonus (+2).

@@ -63,21 +63,19 @@ End of season: فحل الموسم / أبو جيصة الموسم + an awards "p
 - Live scores inside the app during matches.
 - Club and competition crests come from the data provider's image URLs (not stored or redrawn by us).
 
-## Login and joining (changed again 2026-12-12: Google)
-- Main way in: Sign in with Google (Supabase Auth, PKCE). Bavly asked for it after first launching with PIN.
-  The Google account is linked to one member (members.auth_user_id); after sign-in the app swaps the Supabase
-  session for the usual Fasyazy session token (google_session / join_league_google), so the rest is unchanged.
-- Backup way in: name + 4-digit PIN (kept for anyone Google gives trouble, e.g. some in-app browsers).
-  Existing PIN members can link Google from خزانتي (link_google).
-- Private league: only people with the invite link (`?i=<invite code>`) can join; max 30. The link's codes are
-  remembered in localStorage across the Google redirect.
-- Admin = whoever joins through the admin link (`?i=<invite>&a=<admin code>`) — that's Bavly. Admin can add a
-  big Champions League match, reset a friend's PIN, remove someone. Codes live only in the database
-  (private.app_settings), never in this public repo.
-- Google setup (done by Bavly in his own accounts): Google Auth Platform project "Fasyazy", External audience,
-  published; Web client with origin https://bavlyashraf10.github.io and redirect
-  https://utmvffpqagfhwfgcsvvn.supabase.co/auth/v1/callback; Supabase Google provider on, Site URL
-  https://bavlyashraf10.github.io/fasyazy/ and redirect https://bavlyashraf10.github.io/fasyazy/**.
+## Login and joining (final, 2026-12-12)
+- Main way in: Sign in with Google through Google Identity Services (Google's own button, popup). The app sends
+  the Google ID token to the `google-auth` edge function, which verifies it against Google's keys (audience =
+  our Client ID) and calls svc_google_login / svc_google_join / svc_google_link. Members are matched by
+  members.google_sub. This needs only the public Client ID — the Supabase Auth route (migration 0004) was dropped
+  because Bavly couldn't get into the Supabase dashboard.
+- Google Client ID (public): 992962955526-lm551hgc11aaed9a64rrak15g08rodut.apps.googleusercontent.com,
+  Google Cloud project "Fasyazy" (Bavly's account), authorized JavaScript origin https://bavlyashraf10.github.io.
+  The Client secret is not used anywhere.
+- Backup way in: name + 4-digit PIN (bcrypt, 8 wrong tries = 10-minute lock). PIN members can link Google from خزانتي.
+- Private league: invite link (`?i=<invite code>`), max 30; the codes are remembered in localStorage.
+- Admin = whoever joins through the admin link (`?i=<invite>&a=<admin code>`) — Bavly. Codes live only in the
+  database (private.app_settings), never in this public repo.
 
 ## Data source (changed 2026-12-12)
 - ESPN's public site API (no account, no key) — Bavly chose it so he wouldn't have to sign up anywhere.
