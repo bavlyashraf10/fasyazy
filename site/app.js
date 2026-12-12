@@ -26,6 +26,7 @@ const ERR = {
   team: 'الفريق ده مش في البطولة',
   admin: 'دي للأدمن بس',
   net: 'النت فيه مشكلة، جرب تاني',
+  already_linked: 'حساب جوجل ده مربوط بحد تاني في الشلة',
 };
 
 const LS = {
@@ -142,7 +143,8 @@ const errText = (e, map) => (map && map[e.code]) || ERR[e.code] || ERR.net;
 async function load(quiet) {
   if (!TOKEN) return;
   try {
-    S.st = await rpc('get_state', { p_token: TOKEN });
+    const [st, gl] = await Promise.all([rpc('get_state', { p_token: TOKEN }), rpc('google_linked', { p_token: TOKEN }).catch(() => null)]);
+    S.st = st; S.glinked = gl;
     M = {};
     for (const m of S.st.members) M[m.id] = m;
     if (S.pi === null) S.pi = defaultPi();
@@ -506,6 +508,7 @@ function cab() {
   let x = `<div style="text-align:center;margin:6px 0 14px"><div style="display:flex;justify-content:center">${av(me.id, 76, 'var(--lime)')}</div><div class="h" style="font-size:28px;margin-top:8px;line-height:1.2">${esc(me.name)}</div>
     <div class="row" style="justify-content:center;margin-top:4px"><span class="pill" style="background:var(--card2)">المركز ${srow.rank || '-'}</span><span class="pill" style="background:var(--card2)">${srow.pts || 0} نقطة</span><button class="pill" style="background:var(--card2);color:var(--mu)" data-act="profile"><i class="ti ti-pencil"></i> عدّل</button></div></div>`;
   x += `<div class="ttl">خزانة ألقابك</div><div class="grid2" style="margin-bottom:12px">${['fahl', 'naeb', 'exact', 'abugesa', 'simeone', 'joker'].map((k) => `<div class="cd" style="margin:0;display:flex;align-items:center;gap:10px;padding:10px"><span style="width:44px;height:44px;border-radius:50%;background:${TITLE[k].c}26;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ${TITLE[k].i}" style="font-size:24px;color:${TITLE[k].c}"></i></span><div style="min-width:0"><div class="h" style="font-size:26px;line-height:1.1;color:${TITLE[k].c}">${c[k] || 0}</div><div class="mu" style="white-space:nowrap">${TITLE[k].t}</div></div></div>`).join('')}</div>`;
+  if (S.glinked === false) x += `<div class="cd" style="padding:14px"><div style="font-weight:600;margin-bottom:4px">اربط حسابك بجوجل</div><div class="mu" style="margin-bottom:10px">عشان تدخل بضغطة من أي موبايل من غير الرقم السري</div>${GBTN('اربط بجوجل', 'link-google')}</div>`;
   x += seasonPicksCard() + partyCard() + shillaCabinet();
   if (me.admin) x += adminCard();
   x += `<div class="row" style="justify-content:center;margin:18px 0 6px"><button class="b3" data-act="logout"><i class="ti ti-logout"></i> خروج</button></div>`;
@@ -586,36 +589,80 @@ function profileSheet() {
 }
 
 // ---------- auth screens ----------
+const sbc = window.supabase ? window.supabase.createClient(SB, KEY, {
+  auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, storageKey: 'fz_sb' },
+}) : null;
+const invite = () => LS.get('fz_inv');
+const LOGO = `<div style="text-align:center;margin:34px 0 20px"><div class="h" style="font-size:64px;color:var(--lime);line-height:1">فسيازي</div><div style="font-size:16px;margin-top:6px">دوري توقعات الشلة</div>
+  <div class="row" style="justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap">${['ti-crown', 'ti-target', 'ti-cards', 'ti-mood-sad', 'ti-zzz'].map((i, k) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center"><i class="ti ${i}" style="font-size:20px;color:${['#C6F432', '#FFD23F', '#FF9F43', '#FF4D8D', '#B9A3FF'][k]}"></i></span>`).join('')}</div></div>`;
+const GBTN = (label, a) => `<button class="b1" data-act="${a || 'google'}" style="background:#fff;color:#1F1F1F"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg> ${label}</button>`;
+
 function renderAuth() {
-  const q = new URLSearchParams(location.search);
-  const invite = q.get('i');
-  if (invite && S.authMode !== 'login') return joinView(invite, q.get('a'));
-  return loginView(!!invite);
+  if (S.authMode === 'login') return loginView();
+  if (S.authMode === 'join') return joinView();
+  if (S.authMode === 'gjoin') return googleJoinView();
+  return welcomeView();
 }
-function joinView(invite, adminCode) {
-  app.innerHTML = `<div style="text-align:center;margin:28px 0 18px"><div class="h" style="font-size:64px;color:var(--lime);line-height:1">فسيازي</div><div style="font-size:16px;margin-top:6px">دوري توقعات الشلة</div>
-    <div class="row" style="justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap">${['ti-crown', 'ti-target', 'ti-cards', 'ti-mood-sad', 'ti-zzz'].map((i, k) => `<span style="width:38px;height:38px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center"><i class="ti ${i}" style="font-size:20px;color:${['#C6F432', '#FFD23F', '#FF9F43', '#FF4D8D', '#B9A3FF'][k]}"></i></span>`).join('')}</div></div>
-    <div class="cd" style="padding:16px"><label class="mu">اسمك اللي هيظهر للشلة</label><input class="fld" id="jname" maxlength="16" autocomplete="nickname" style="margin:4px 0 14px">
+function welcomeView() {
+  const inv = invite();
+  app.innerHTML = LOGO + `<div class="cd" style="padding:18px 16px;text-align:center">
+    <div style="font-size:15px;margin-bottom:14px">${inv ? 'اتعزمت على دوري الشلة 🎉 ادخل بحساب جوجل وخلاص' : 'ادخل بحساب جوجل بتاعك'}</div>
+    ${GBTN('ادخل بجوجل')}<div class="err" id="gerr" style="margin-top:8px"></div></div>
+    <div class="mu" style="text-align:center;line-height:2">
+      <button class="mu" data-act="to-login" style="padding:4px"><span style="color:var(--cyan)">ادخل بالاسم والرقم السري</span></button><br>
+      ${inv ? '<button class="mu" data-act="to-join" style="padding:4px">مش عايز جوجل؟ <span style="color:var(--cyan)">اعمل حساب باسم ورقم سري</span></button>' : 'أول مرة؟ محتاج لينك الدعوة من الجروب'}</div>`;
+}
+function googleJoinView() {
+  const inv = invite();
+  if (!inv) {
+    app.innerHTML = LOGO + `<div class="cd empty"><i class="ti ti-link"></i>حساب جوجل بتاعك لسه مش في الشلة.<br>افتح لينك الدعوة اللي في الجروب وجرب تاني.</div>
+      <div style="text-align:center"><button class="b3" data-act="gsignout"><i class="ti ti-arrow-right"></i> رجوع</button></div>`;
+    return;
+  }
+  app.innerHTML = LOGO + `<div class="cd" style="padding:16px"><div style="font-size:15px;margin-bottom:12px">خطوة أخيرة: اسمك ولونك 👇</div>
+    <label class="mu">اسمك اللي هيظهر للشلة</label><input class="fld" id="gname" maxlength="16" value="${esc(S.gname || '')}" style="margin:4px 0 14px">
+    <div class="mu" style="margin-bottom:6px">اختار لونك</div><div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:6px">${COLORS.map((c) => `<button class="sw ${c === S.joinColor ? 'on' : ''}" style="background:${c}" data-act="jcolor" data-v="${c}" aria-label="لون"></button>`).join('')}</div>
+    <div class="err" id="jerr"></div><button class="b1" data-act="gjoin">يلا ندخل <i class="ti ti-chevron-left"></i></button></div>`;
+}
+function joinView() {
+  const inv = invite();
+  if (!inv) return welcomeView();
+  app.innerHTML = LOGO + `<div class="cd" style="padding:16px"><label class="mu">اسمك اللي هيظهر للشلة</label><input class="fld" id="jname" maxlength="16" autocomplete="nickname" style="margin:4px 0 14px">
     <label class="mu">اعمل رقم سري 4 أرقام (هتدخل بيه بعد كده)</label><input class="fld pin" id="jpin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" style="margin:4px 0 14px">
     <div class="mu" style="margin-bottom:6px">اختار لونك</div><div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:6px">${COLORS.map((c) => `<button class="sw ${c === S.joinColor ? 'on' : ''}" style="background:${c}" data-act="jcolor" data-v="${c}" aria-label="لون"></button>`).join('')}</div>
-    <div class="err" id="jerr"></div><button class="b1" data-act="join" data-v="${esc(invite)}" data-a="${esc(adminCode || '')}">يلا ندخل <i class="ti ti-chevron-left"></i></button></div>
-    <div style="text-align:center"><button class="mu" data-act="to-login" style="padding:10px">عندك حساب؟ <span style="color:var(--cyan)">ادخل باسمك</span></button></div>`;
+    <div class="err" id="jerr"></div><button class="b1" data-act="join">يلا ندخل <i class="ti ti-chevron-left"></i></button></div>
+    <div style="text-align:center"><button class="mu" data-act="to-welcome" style="padding:10px"><span style="color:var(--cyan)">ادخل بجوجل أحسن</span></button></div>`;
 }
-function loginView(hasInvite) {
+function loginView() {
   app.innerHTML = `<div style="text-align:center;margin:40px 0 22px"><div class="h" style="font-size:64px;color:var(--lime);line-height:1">فسيازي</div><div style="font-size:16px;margin-top:6px">أهلا بيك تاني</div></div>
     <div class="cd" style="padding:16px"><label class="mu">اسمك في الشلة</label><input class="fld" id="lname" maxlength="16" autocomplete="username" style="margin:4px 0 14px">
     <label class="mu">رقمك السري</label><input class="fld pin" id="lpin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" style="margin:4px 0 6px">
     <div class="err" id="lerr"></div><button class="b1" data-act="login">ادخل <i class="ti ti-chevron-left"></i></button></div>
-    <div class="mu" style="text-align:center;line-height:1.8">${hasInvite ? `<button class="mu" data-act="to-join" style="padding:6px"><span style="color:var(--cyan)">أول مرة؟ اعمل حساب</span></button><br>` : 'أول مرة؟ محتاج لينك الدعوة من الجروب<br>'}نسيت رقمك السري؟ كلم الأدمن يعملك واحد جديد</div>`;
+    <div class="mu" style="text-align:center;line-height:1.8"><button class="mu" data-act="to-welcome" style="padding:6px"><span style="color:var(--cyan)">ادخل بجوجل</span></button><br>نسيت رقمك السري؟ كلم الأدمن يعملك واحد جديد</div>`;
+}
+async function googleSignIn(link) {
+  if (!sbc) return toast(ERR.net, true);
+  LS.set('fz_oauth', '1');
+  if (link) LS.set('fz_link', '1');
+  const { error } = await sbc.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_URL } });
+  if (error) { LS.del('fz_oauth'); LS.del('fz_link'); toast('جوجل مش شغال دلوقتي، جرب تاني أو ادخل بالرقم السري', true); }
+}
+async function authRpc(fn, args) {
+  const { data, error } = await sbc.rpc(fn, args || {});
+  if (error) { const e = new Error(error.message); e.code = error.message; throw e; }
+  return data;
 }
 function logout(silent) {
   if (TOKEN && !silent) rpc('logout', { p_token: TOKEN }).catch(() => {});
-  TOKEN = null; LS.del('fz_token'); S.st = null; S.drafts = {}; S.pi = null;
+  if (sbc) sbc.auth.signOut({ scope: 'local' }).catch(() => {});
+  TOKEN = null; LS.del('fz_token'); S.st = null; S.drafts = {}; S.pi = null; S.authMode = null;
   closeSheet(); renderAuth();
 }
+function cleanUrl() { if (location.search || location.hash) history.replaceState(null, '', location.pathname); }
 function signedIn(token) {
   TOKEN = token; LS.set('fz_token', token);
-  if (location.search) history.replaceState(null, '', location.pathname);
+  LS.del('fz_inv'); LS.del('fz_adm');
+  cleanUrl();
   app.innerHTML = '<div class="boot"><div class="h boot-logo">فسيازي</div><div class="mu">بنجهز الجولة...</div></div>';
   load();
 }
@@ -718,7 +765,7 @@ const act = {
     if (!/^[0-9]{4}$/.test(pin)) { errEl.textContent = ERR.pin_format; return; }
     el.disabled = true;
     try {
-      const d = await rpc('join_league', { p_invite: v, p_name: name, p_pin: pin, p_color: S.joinColor, p_admin: el.dataset.a || null });
+      const d = await rpc('join_league', { p_invite: invite(), p_name: name, p_pin: pin, p_color: S.joinColor, p_admin: LS.get('fz_adm') || null });
       signedIn(d.token);
     } catch (e) { errEl.textContent = errText(e); el.disabled = false; }
   },
@@ -734,6 +781,19 @@ const act = {
   },
   'to-login'() { S.authMode = 'login'; renderAuth(); },
   'to-join'() { S.authMode = 'join'; renderAuth(); },
+  'to-welcome'() { S.authMode = null; renderAuth(); },
+  google() { googleSignIn(false); },
+  'link-google'() { googleSignIn(true); },
+  gsignout() { logout(true); },
+  async gjoin(_, el) {
+    const name = document.getElementById('gname').value, errEl = document.getElementById('jerr');
+    if (name.trim().length < 2) { errEl.textContent = ERR.name_format; return; }
+    el.disabled = true;
+    try {
+      const d = await authRpc('join_league_google', { p_invite: invite(), p_name: name, p_color: S.joinColor, p_admin: LS.get('fz_adm') || null });
+      signedIn(d.token);
+    } catch (e) { errEl.textContent = errText(e); el.disabled = false; }
+  },
   reload() { load(); },
 };
 document.addEventListener('click', (ev) => {
@@ -787,9 +847,32 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.in
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // ---------- start ----------
-if (TOKEN) {
+async function boot() {
   const q = new URLSearchParams(location.search);
-  if (q.get('i')) history.replaceState(null, '', location.pathname);
-  load();
-} else renderAuth();
+  if (q.get('i')) { LS.set('fz_inv', q.get('i')); if (q.get('a')) LS.set('fz_adm', q.get('a')); }
+  const back = LS.get('fz_oauth') || q.get('code');
+  let session = null;
+  if (sbc && back) {
+    try { session = (await sbc.auth.getSession()).data.session; } catch (e) { session = null; }
+    LS.del('fz_oauth');
+  }
+  if (q.get('error_description')) toast('جوجل رفض الدخول، جرب تاني', true);
+  cleanUrl();
+  if (TOKEN) {
+    if (session && LS.get('fz_link')) {
+      LS.del('fz_link');
+      try { await authRpc('link_google', { p_token: TOKEN }); toast('حسابك اتربط بجوجل'); } catch (e) { toast(errText(e), true); }
+    }
+    return load();
+  }
+  if (session) {
+    try {
+      const r = await authRpc('google_session');
+      if (r.token) return signedIn(r.token);
+      S.gname = r.name; S.authMode = 'gjoin';
+    } catch (e) { toast(errText(e), true); }
+  }
+  renderAuth();
+}
+boot();
 })();

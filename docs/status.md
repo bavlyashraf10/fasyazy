@@ -13,7 +13,9 @@
   Test members removed.
 
 ## Now
-- Waiting for Bavly to join through his admin link and share the invite link with the group.
+- 2026-12-12: switching to Google sign-in (migration 0004 + app). Code is live; waiting for Bavly to finish the
+  Google Auth Platform + Supabase provider setup, then test a real Google sign-in and link his PIN account.
+- Bavly joined as admin (PIN). Friends not invited yet.
 
 ## Open questions (defaults in use until Bavly says otherwise)
 - Joker does not double the first-goalscorer bonus (+2).

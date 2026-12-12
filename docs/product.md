@@ -63,13 +63,21 @@ End of season: فحل الموسم / أبو جيصة الموسم + an awards "p
 - Live scores inside the app during matches.
 - Club and competition crests come from the data provider's image URLs (not stored or redrawn by us).
 
-## Login and joining (changed 2026-12-12)
-- Name + 4-digit PIN (Bavly chose this over Google sign-in so nothing needs setting up). PINs are hashed (bcrypt);
-  8 wrong tries lock the name for 10 minutes. Sessions are random tokens kept in the phone's localStorage.
-- Private league: only people with the invite link (`?i=<invite code>`) can join; max 30.
+## Login and joining (changed again 2026-12-12: Google)
+- Main way in: Sign in with Google (Supabase Auth, PKCE). Bavly asked for it after first launching with PIN.
+  The Google account is linked to one member (members.auth_user_id); after sign-in the app swaps the Supabase
+  session for the usual Fasyazy session token (google_session / join_league_google), so the rest is unchanged.
+- Backup way in: name + 4-digit PIN (kept for anyone Google gives trouble, e.g. some in-app browsers).
+  Existing PIN members can link Google from خزانتي (link_google).
+- Private league: only people with the invite link (`?i=<invite code>`) can join; max 30. The link's codes are
+  remembered in localStorage across the Google redirect.
 - Admin = whoever joins through the admin link (`?i=<invite>&a=<admin code>`) — that's Bavly. Admin can add a
   big Champions League match, reset a friend's PIN, remove someone. Codes live only in the database
   (private.app_settings), never in this public repo.
+- Google setup (done by Bavly in his own accounts): Google Auth Platform project "Fasyazy", External audience,
+  published; Web client with origin https://bavlyashraf10.github.io and redirect
+  https://utmvffpqagfhwfgcsvvn.supabase.co/auth/v1/callback; Supabase Google provider on, Site URL
+  https://bavlyashraf10.github.io/fasyazy/ and redirect https://bavlyashraf10.github.io/fasyazy/**.
 
 ## Data source (changed 2026-12-12)
 - ESPN's public site API (no account, no key) — Bavly chose it so he wouldn't have to sign up anywhere.
