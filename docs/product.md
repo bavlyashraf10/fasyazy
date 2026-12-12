@@ -77,6 +77,20 @@ End of season: فحل الموسم / أبو جيصة الموسم + an awards "p
 - Admin = whoever joins through the admin link (`?i=<invite>&a=<admin code>`) — Bavly. Codes live only in the
   database (private.app_settings), never in this public repo.
 
+## Admin dashboard, notifications and photos (agreed 2026-12-12)
+- Admins get a 5th tab "الأدمن" (also reachable from خزانتي): counts (members, finished the round, season picks,
+  notifications on), per match WHO predicted and who hasn't, members list (login method, round progress, season
+  picks x/3, notifications on/off, joker, points, last seen), activity feed, notification log, controls (invite link
+  share/copy/new link, season-picks lock date, sync now, big match, make/remove admin, reset PIN, remove).
+- Visibility (Bavly's choice): before a match starts / before the season lock the admin sees only WHO predicted,
+  never WHAT. After kickoff everyone sees everyone's picks and points; season picks become visible after the lock.
+- Notifications (web push): each member turns them on from the home banner or خزانتي (iPhone: only after installing
+  to the home screen). Automatic: a reminder ~1 hour before a match locks to whoever hasn't predicted it, and one
+  reminder 24 h before the season-picks lock. Manual: the admin sends to one person, "اللي لسه ماتوقعوش" or everyone;
+  people without notifications get a WhatsApp fallback.
+- Profile photos: every member can add/change/remove their photo (cab → camera, or عدّل); an admin can add or change
+  anyone's photo from the member sheet in the dashboard. Photos are cropped to a small square in the phone.
+
 ## Data source (changed 2026-12-12)
 - ESPN's public site API (no account, no key) — Bavly chose it so he wouldn't have to sign up anywhere.
   Gives fixtures, live score + clock, goal scorers, squads, crests. Unofficial: if it ever breaks, switch the

@@ -3,7 +3,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,sans-serif;font-size:15px;line-height:1.5}
 body{min-height:100vh;min-height:100dvh;overflow-x:hidden}
 button{font-family:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;font-size:inherit}
-input{font-family:inherit}
+input,textarea,select{font-family:inherit}
 img{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -81,3 +81,6 @@ img{display:block}
 .empty{text-align:center;padding:26px 10px;color:var(--mu)}
 .empty i{font-size:40px;display:block;margin-bottom:6px;color:var(--lilac)}
 a{color:var(--cyan)}
+select.fld{-webkit-appearance:none;appearance:none;font-size:15px;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:18px 23px,24px 23px;background-size:6px 6px;background-repeat:no-repeat}
+textarea.fld{font-size:15px;line-height:1.5}
+.av{position:relative}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
