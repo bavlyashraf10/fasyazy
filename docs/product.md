@@ -5,7 +5,7 @@ Last updated: 2026-12-08.
 
 ## What it is
 A private, just-for-fun football predictions app for Bavly and his friends (max ~30 people).
-Not commercial. Installable web app (PWA): opens from a link, "Add to Home screen", full screen, no browser bar.
+Not commercial. Installable web app (PWA) at https://bavlyashraf10.github.io/fasyazy/ — opens from a link, "Add to Home screen", full screen, no browser bar.
 No Play Store, no APK.
 
 Tone: a friend group's inside jokes. Funny, loud, Egyptian. Visual first: big numbers, crests, colors, icons —
@@ -29,7 +29,8 @@ as little reading as possible. Never "professional podcast site" serious.
 - Optional bonus: first goalscorer (pick a player from either squad, or "no goals").
 - Joker: one per round, doubles that match's score points. Can be moved until that match kicks off.
 - Season predictions: Champions League winner, Premier League champion, La Liga champion.
-  Lock before the first round is played.
+  Lock 2026-12-19 23:59 Cairo (a week after launch so the group has time to join — default, Bavly can change it).
+  Season winners go into public.season_results at the end of the season (manual or a later sync step).
 
 ## Points
 - Exact score: 5
@@ -62,18 +63,20 @@ End of season: فحل الموسم / أبو جيصة الموسم + an awards "p
 - Live scores inside the app during matches.
 - Club and competition crests come from the data provider's image URLs (not stored or redrawn by us).
 
-## Login and joining
-- Sign in with Google (one tap, no passwords).
-- Private league: only people with the invite link can join. Each picks the display name shown in the table.
-- Bavly is admin (big-match picker, can remove someone if needed).
+## Login and joining (changed 2026-12-12)
+- Name + 4-digit PIN (Bavly chose this over Google sign-in so nothing needs setting up). PINs are hashed (bcrypt);
+  8 wrong tries lock the name for 10 minutes. Sessions are random tokens kept in the phone's localStorage.
+- Private league: only people with the invite link (`?i=<invite code>`) can join; max 30.
+- Admin = whoever joins through the admin link (`?i=<invite>&a=<admin code>`) — that's Bavly. Admin can add a
+  big Champions League match, reset a friend's PIN, remove someone. Codes live only in the database
+  (private.app_settings), never in this public repo.
 
-## Data sources
-- Primary: API-Football (api-sports.io) free plan — live updates (~15 s), goals/scorers, lineups, squads,
-  all competitions. Limit 100 requests/day → only poll while tracked matches are live; cache everything in our DB.
-  MUST VERIFY on day 1 that the free plan includes the CURRENT season.
-- Fallback: football-data.org free plan — fixtures and final results (delayed), 10 requests/min.
-- If free isn't enough: football-data.org €12/month live plan, or API-Football Pro $19/month — ask Bavly first.
-- API keys are entered by Bavly himself into Supabase secrets. Never ask him to paste a key in chat.
+## Data source (changed 2026-12-12)
+- ESPN's public site API (no account, no key) — Bavly chose it so he wouldn't have to sign up anywhere.
+  Gives fixtures, live score + clock, goal scorers, squads, crests. Unofficial: if it ever breaks, switch the
+  `sync` edge function to football-data.org (needs Bavly to make a free account and enter the key himself).
+- ESPN team ids: Barcelona 83, Real Madrid 86, Chelsea 363, Man United 360, Man City 382, Arsenal 359, Liverpool 364.
+- First goalscorer = first goal that is not an own goal (penalty shoot-outs ignored).
 
 ## Design direction (approved 2026-12-08)
 See docs/design-prototype.html (open in a phone-sized browser). It's the reference for structure and feel:

@@ -344,7 +344,7 @@ function installCard() {
   if (standalone || LS.get('fz_noinstall')) return '';
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   return `<div class="cd" style="display:flex;gap:12px;align-items:center"><i class="ti ti-device-mobile-down" style="font-size:32px;color:var(--cyan)"></i><div style="flex:1"><div style="font-weight:600">نزّل فسيازي على موبايلك</div>
-    <div class="mu">${S.installEvt ? 'هيبقى ليه أيقونة ويفتح زي أي أبلكيشن' : ios ? 'من Safari دوس زرار المشاركة وبعدين «إضافة إلى الشاشة الرئيسية»' : 'افتح قايمة المتصفح (التلت نقط) واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»'}</div></div>
+    <div class="mu">${S.installEvt ? 'هيبقى ليه أيقونة ويفتح زي أي أبلكيشن' : ios ? 'من Safari دوس زرار المشاركة، وبعدين اختار إضافة إلى الشاشة الرئيسية' : 'افتح قايمة المتصفح (التلت نقط) واختار تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية'}</div></div>
     ${S.installEvt ? '<button class="b3" data-act="install">نزّله</button>' : ''}<button class="mu" data-act="noinstall" aria-label="اقفل"><i class="ti ti-x" style="font-size:18px"></i></button></div>`;
 }
 

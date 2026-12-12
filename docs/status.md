@@ -1,25 +1,29 @@
 # Fasyazy — status
 
-## Done
-- 2026-12-08: product decisions agreed (docs/product.md), design direction approved (docs/design-prototype.html),
-  build plan written (docs/plan.md).
-- 2026-12-08: Supabase project `fasyazy` created (ref utmvffpqagfhwfgcsvvn, eu-central-1, org "Nawarona").
-- 2026-12-08: migration 0001_init applied — profiles, competitions, teams, players, rounds, matches,
-  predictions, jokers, season_picks, match_points, row-level security, join_league / match_opinion /
-  missing_predictions functions, scoring function (tested: 5/3/2/0 correct).
-  Security advisor warns that the 3 public functions are callable by signed-in users — intentional,
-  each checks membership inside.
+## Done (2026-12-12)
+- Live at https://bavlyashraf10.github.io/fasyazy/ (GitHub Pages, repo bavlyashraf10/fasyazy).
+- Database rebuilt for name + PIN login (migration 0002), ESPN sync + schedules (0003). First fixtures sync pulled
+  5 rounds; round 1 = weekend Dec 12–14 (LIV-LEE, MCI-CHE, Mallorca-BAR, ARS-BOU, CRY-MUN, RMA-OSA).
+- App: join/login, home dashboard (countdown, progress, joker, عاجل ticker, لسه ماتوقعوش + WhatsApp nag,
+  فحل/أبو جيصة so far), predict one match at a time (score boxes, first scorer +2, joker, رأي الشلة sticker),
+  live/finished match view with everyone's picks, round/last-round/season tables with podium and titles,
+  trophy cabinet, شلة cabinet, season picks, end-of-season party screen, admin tools, install card.
+- Tested end to end on a phone-sized browser (join, predict, scorer, joker, save, season picks, admin, logout,
+  login) and the scoring path (exact 2-0 with joker = 10 points, فحل title) in a rolled-back test.
+  Test members removed.
 
 ## Now
-- Slice 0 (setup): Bavly creating the GitHub repo bavlyashraf10/fasyazy, then API-Football and
-  football-data.org accounts, then Google sign-in setup.
+- Waiting for Bavly to join through his admin link and share the invite link with the group.
 
 ## Open questions (defaults in use until Bavly says otherwise)
 - Joker does not double the first-goalscorer bonus (+2).
 - عادل سيميوني round label goes to whoever missed the most matches.
-- Cups not included for now.
-- Season picks lock: 2026-12-31 23:59 Cairo (placeholder in private.app_settings — set to the first round's kickoff).
+- Season picks lock 2026-12-19 23:59 Cairo.
+- Cups not included.
+
+## Not done yet
+- Reminder notification 1 h before lock (needs web push) — the "انكشهم في الجروب" WhatsApp button covers it for now.
+- Season winners for the bonus must be entered at season end (public.season_results).
 
 ## Next
-- Verify API-Football free plan covers the current season (needs Bavly's key in Supabase secrets).
-- Slice 1: skeleton + Google login + invite link.
+- Watch the first real round (live sync starts automatically ~5 min before kickoff), then tweak with Bavly.
