@@ -87,7 +87,9 @@ function av(id, size, ring) {
 const nm = (id) => esc((M[id] || {}).name || 'حد');
 const tsc = (h, a) => `${h ?? 0}\u200F-\u200F${a ?? 0}`; // score inside Arabic text: the home number stays beside the home name
 const first = (id) => esc(String((M[id] || {}).name || 'حد').trim().split(/\s+/)[0]); // short label under small avatars
-const names = (ids) => (ids.length === 1 ? nm(ids[0]) : ids.length === 2 ? `${nm(ids[0])} و ${nm(ids[1])}` : `${nm(ids[0])} و ${ids.length - 1} كمان`);
+const latin = (id) => /^[A-Za-z]/.test(String((M[id] || {}).name || '').trim());
+// two Latin names joined by a lone Arabic "و" read like a stray letter, so those get "&"
+const names = (ids) => (ids.length === 1 ? nm(ids[0]) : ids.length === 2 ? `${first(ids[0])} ${latin(ids[0]) && latin(ids[1]) ? '&' : 'و'} ${first(ids[1])}` : `${first(ids[0])} و ${ids.length - 1} كمان`);
 function tname(t) {
   if (!t) return '';
   if (t.tracked) return t.short || t.name;
@@ -149,7 +151,7 @@ function bigStk(k, size, holo) {
 function toast(msg, err) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const d = document.createElement('div');
-  d.className = 'toast' + (err ? ' err' : '');
+  d.className = 'toast' + (err ? ' bad' : '');
   d.setAttribute('role', 'status');
   d.innerHTML = `<i class="ti ${err ? 'ti-alert-circle' : 'ti-circle-check-filled'}"></i><span>${esc(msg)}</span>`;
   document.body.appendChild(d);
@@ -264,7 +266,8 @@ async function load(quiet) {
     celebrate();
     if (S.tab === 'dash' && S.st.me.admin) loadAdmin(true);
   } catch (e) {
-    if (!quiet && e.code !== 'session') toast(errText(e), true);
+    if (e.code === 'session' || !TOKEN) return; // the session is no longer valid: rpc() already showed the sign-in screen
+    if (!quiet) toast(errText(e), true);
     if (!S.st) renderOffline();
   }
 }
@@ -317,7 +320,7 @@ function goalMoment(m, side) {
       const w = d.querySelector('#gw'), N = 7;
       w.textContent = 'ج' + 'و'.repeat(N) + 'ل'; // measure the full scream once so it ends edge to edge
       const fs = parseFloat(getComputedStyle(w).fontSize), full = w.scrollWidth || 1;
-      w.style.fontSize = Math.min(fs, fs * (innerWidth * 0.9) / full) + 'px';
+      w.style.fontSize = Math.min(fs, fs * (innerWidth * 0.86) / full) + 'px';
       w.textContent = 'جول';
       let n = 1;
       const t = setInterval(() => { n++; if (!w.isConnected || n > N) return clearInterval(t); w.textContent = 'ج' + 'و'.repeat(n) + 'ل'; }, 110);
@@ -329,10 +332,12 @@ function goalMoment(m, side) {
 function celebrate() {
   const st = S.st;
   let shown = 0;
-  const all = [...matches(), ...((st.prev && st.prev.matches) || [])];
-  for (const m of all) {
-    if (m.status === 'finished' && m.mypts && m.mypts.exact && !LS.get('fz_c_' + m.id)) {
+  for (const r of [st.round, st.prev]) {
+    if (!r) continue;
+    for (const m of r.matches) {
+      if (m.status !== 'finished' || !m.mypts || !m.mypts.exact || LS.get('fz_c_' + m.id)) continue;
       LS.set('fz_c_' + m.id, '1');
+      if (r.done) continue; // the round is over: its pack reveals the exact hits, no need to say it twice
       if (shown++ < 2) moment({ k: 'exact', color: TITLE.exact.c, title: 'اتنين قبص هنا!', sub: `${tname(m.home)} ${tsc(m.hg, m.ag)} ${tname(m.away)} · ${m.mypts.s + m.mypts.g} نقط${m.mypts.joker ? ' بالجوكر' : ''}` });
     }
   }
@@ -542,7 +547,7 @@ function packHTML(r, cls) {
 function prevPack(r) {
   const p = S.st.prev;
   if (!p || p === r || !packFor(p)) return '';
-  return `<button class="nudge pk" data-k="ppk" data-act="pack" data-v="${p.id}">${packHTML(p, 'sm')}<div class="tx"><b>باكو الجولة ${p.number} مستنيك</b><span>نتيجتك ولقبك في الجولة اللي فاتت، افتحه</span></div><i class="ti ti-chevron-left"></i></button>`;
+  return `<button class="nudge pnk" data-k="ppk" data-act="pack" data-v="${p.id}">${packHTML(p, 'sm')}<div class="tx"><b>باكو الجولة ${p.number} مستنيك</b><span>نتيجتك ولقبك في الجولة اللي فاتت، افتحه</span></div><i class="ti ti-chevron-left"></i></button>`;
 }
 
 function liveCard(m, i) {
@@ -618,7 +623,7 @@ function pred() {
   const ms = r.matches;
   if (S.pi === null || S.pi >= ms.length) S.pi = 0;
   const m = ms[S.pi];
-  let x = `<div class="sb ph" data-k="ph"><span class="h pt">توقّع</span><span class="h pn"><span data-pop>${S.pi + 1}</span><span class="mu" style="font-size:15px"> / ${ms.length}</span></span></div>${segs(ms, S.pi, 'lg')}`;
+  let x = `<div class="sb pgh" data-k="ph"><span class="h pt">توقّع</span><span class="h pn"><span data-pop>${S.pi + 1}</span><span class="mu" style="font-size:15px"> / ${ms.length}</span></span></div>${segs(ms, S.pi, 'lg')}`;
   x += m.open ? openTicket(m, r) : closedTicket(m, r);
   const nextLabel = S.pi < ms.length - 1;
   x += `<div class="pnav" data-k="pnav">${S.pi > 0 ? `<button class="b2" data-act="go-pred" data-v="${S.pi - 1}"><i class="ti ti-chevron-right"></i> اللي قبله</button>` : ''}${nextLabel
@@ -687,7 +692,7 @@ function closedTicket(m, r) {
       if (q.h == null) chip = stk('simeone', 'sm');
       else if (fin) chip = `<span class="pts" style="--c:${ptsColor(q.exact, q.pts)}">+${q.pts || 0}</span>`;
       else if (live) { const v = provisional(m, q, q.joker); chip = `<span class="pill ${v ? 'ok' : ''}" style="padding:1px 8px">${P(v)}</span>`; }
-      return `<div class="pk" data-k="${q.m}"><span class="row">${av(q.m, 32)}<span class="nm clip" style="max-width:130px">${nm(q.m)}</span>${q.joker ? `<span class="pill solid" style="--c:var(--gold);padding:1px 7px">${X2}</span>` : ''}</span><span class="row">${q.h != null ? sc(q.h, q.a, 20) : ''}${chip}</span></div>`;
+      return `<div class="prow" data-k="${q.m}"><span class="row">${av(q.m, 32)}<span class="nm clip" style="max-width:130px">${nm(q.m)}</span>${q.joker ? `<span class="pill solid" style="--c:var(--gold);padding:1px 7px">${X2}</span>` : ''}</span><span class="row">${q.h != null ? sc(q.h, q.a, 20) : ''}${chip}</span></div>`;
     }).join('');
   }
   return x + `</div></div>`;
@@ -754,7 +759,7 @@ async function scorerSheet() {
 function table() {
   const i = { r: 0, p: 1, s: 2 }[S.tbl];
   const tb = (v, t) => `<button class="${S.tbl === v ? 'on' : ''}" data-act="tbl" data-v="${v}">${t}</button>`;
-  let x = `<div class="sb ph" data-k="ph" style="margin-bottom:10px"><span class="h pt">الترتيب</span></div>
+  let x = `<div class="sb pgh" data-k="ph" style="margin-bottom:10px"><span class="h pt">الترتيب</span></div>
     <div class="seg" data-k="seg" style="--i:${i}">${tb('r', 'الجولة')}${tb('p', 'اللي فاتت')}${tb('s', 'الموسم')}</div>`;
   if (S.tbl === 's') return x + seasonTable();
   const r = S.tbl === 'r' ? S.st.round : S.st.prev;
@@ -844,7 +849,7 @@ function seasonPicksCard() {
     <div class="picks3">${slot('cl', 'الأبطال', 30)}${slot('pl', 'البريميرليج', 20)}${slot('laliga', 'الليجا', 20)}</div>`;
   if (p.open) x += `<div class="mu" style="text-align:center;margin-top:10px">بتتقفل ${esc(fmtDate.format(new Date(p.lock)))}، ومحدش هيشوف اختيارك غير بعد القفل</div>`;
   else if (p.all && p.all.length) {
-    x += `<div class="mu" style="margin:14px 0 4px">الشلة اختارت</div>` + p.all.filter((q) => M[q.m]).map((q) => `<div class="pk"><span class="row">${av(q.m, 30)}<span class="nm clip" style="max-width:150px">${nm(q.m)}</span></span><span class="row" style="gap:4px">${['cl', 'pl', 'laliga'].map((k) => { const t = q[k] && teamById(q[k]); return t ? crest(t, 28) : '<span class="mu" style="width:28px;text-align:center">—</span>'; }).join('')}</span></div>`).join('');
+    x += `<div class="mu" style="margin:14px 0 4px">الشلة اختارت</div>` + p.all.filter((q) => M[q.m]).map((q) => `<div class="prow"><span class="row">${av(q.m, 30)}<span class="nm clip" style="max-width:150px">${nm(q.m)}</span></span><span class="row" style="gap:4px">${['cl', 'pl', 'laliga'].map((k) => { const t = q[k] && teamById(q[k]); return t ? crest(t, 28) : '<span class="mu" style="width:28px;text-align:center">—</span>'; }).join('')}</span></div>`).join('');
   }
   return x + `</div>`;
 }
@@ -857,7 +862,7 @@ function partyCard() {
   const first = s.filter((q) => q.rank === 1), lastPts = s[s.length - 1].pts, last = s.filter((q) => q.pts === lastPts);
   const cb = S.st.cabinet;
   const most = (k) => { let b = null; for (const q of s) { const v = (cb[q.m] || {})[k] || 0; if (v && (!b || v > b.v)) b = { m: q.m, v }; } return b; };
-  const award = (k, title, ids, sub) => ids.length ? `<div class="pk"><span class="row" style="gap:10px"><span style="width:44px;height:44px;border-radius:50%;background:${TITLE[k].c};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">${ART.emblem(k).replace('class="em"', 'class="em" style="width:28px;height:28px"')}</span><span><span class="h" style="font-size:18px;display:block;line-height:1.2">${title}</span><span class="mu">${sub || ''}</span></span></span><span class="avs">${ids.slice(0, 4).map((id) => av(id, 36)).join('')}</span></div>` : '';
+  const award = (k, title, ids, sub) => ids.length ? `<div class="prow"><span class="row" style="gap:10px"><span style="width:44px;height:44px;border-radius:50%;background:${TITLE[k].c};border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">${ART.emblem(k).replace('class="em"', 'class="em" style="width:28px;height:28px"')}</span><span><span class="h" style="font-size:18px;display:block;line-height:1.2">${title}</span><span class="mu">${sub || ''}</span></span></span><span class="avs">${ids.slice(0, 4).map((id) => av(id, 36)).join('')}</span></div>` : '';
   const ex = most('exact'), sim = most('simeone'), jk = most('joker');
   return `<div class="cd" data-k="party" style="box-shadow:0 0 0 2px var(--gold),0 0 24px rgba(255,200,61,.4)"><div class="neon am" style="font-size:36px;text-align:center;line-height:1.5">حفلة آخر الموسم</div>
     ${award('fahl', 'فحل الموسم', first.map((q) => q.m), first.length ? first[0].pts + ' نقطة' : '')}
@@ -871,7 +876,7 @@ function shillaCabinet() {
   if (s.length < 2) return '';
   const cb = S.st.cabinet;
   const ic = (k, v) => v ? `<span class="stk sm ic" style="--c:${TITLE[k].c}">${ART.emblem(k)}${v}</span>` : '';
-  return `<div class="ttl" data-k="sht">خزانة الشلة</div><div class="cd pad0" data-k="shc">${s.map((q) => { const c = cb[q.m] || {}; const icons = ['fahl', 'naeb', 'exact', 'joker', 'abugesa', 'simeone'].map((k) => ic(k, c[k])).join(''); return `<div class="pk" data-k="${q.m}"><span class="row">${av(q.m, 32)}<span class="nm clip" style="max-width:120px">${nm(q.m)}</span></span><span class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">${icons || '<span class="mu">لسه</span>'}</span></div>`; }).join('')}</div>`;
+  return `<div class="ttl" data-k="sht">خزانة الشلة</div><div class="cd pad0" data-k="shc">${s.map((q) => { const c = cb[q.m] || {}; const icons = ['fahl', 'naeb', 'exact', 'joker', 'abugesa', 'simeone'].map((k) => ic(k, c[k])).join(''); return `<div class="prow" data-k="${q.m}"><span class="row">${av(q.m, 32)}<span class="nm clip" style="max-width:120px">${nm(q.m)}</span></span><span class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">${icons || '<span class="mu">لسه</span>'}</span></div>`; }).join('')}</div>`;
 }
 
 // ---------- notifications (every member) ----------
@@ -1038,7 +1043,7 @@ function admMissing() {
 const quickChips = () => `<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${QUICK.map((q, i) => `<button class="pill" style="font-size:13px;padding:5px 11px;color:var(--ink)" data-act="quick" data-v="${i}">${esc(q)}</button>`).join('')}</div>`;
 function dash() {
   const a = S.adm;
-  let x = `<div class="sb ph" data-k="ph" style="margin-bottom:12px"><span class="h pt">لوحة الأدمن</span><button class="b3" data-act="adm-refresh"><i class="ti ti-refresh"></i> حدّث</button></div>`;
+  let x = `<div class="sb pgh" data-k="ph" style="margin-bottom:12px"><span class="h pt">لوحة الأدمن</span><button class="b3" data-act="adm-refresh"><i class="ti ti-refresh"></i> حدّث</button></div>`;
   if (!a) { setTimeout(() => loadAdmin(), 0); return x + `<div class="cd empty" data-k="ld"><i class="ti ti-loader-2"></i>بنجيب البيانات...</div>`; }
   const mem = a.members.filter((m) => M[m.id]), n = mem.length, on = new Set(a.push.on);
   const r = a.round, ms = r ? r.matches : [];
@@ -1054,7 +1059,7 @@ function dash() {
     x += ms.map((m) => {
       const done = mem.filter((mb) => m.done.includes(mb.id)), left = mem.filter((mb) => !m.done.includes(mb.id));
       const stp = m.open ? '<span class="pill ok">مفتوح</span>' : m.status === 'live' ? '<span class="pill lv"><span class="pl"></span> مباشر</span>' : `<span class="pill"><i class="ti ti-lock"></i> ${m.status === 'finished' ? 'خلص' : 'اتقفل'}</span>`;
-      return `<div class="pk" data-k="${m.id}" style="display:block;padding:11px 0"><div class="sb"><span class="row">${crest(m.home, 26)}<span style="font-size:13px;font-weight:700">${esc(tname(m.home))} × ${esc(tname(m.away))}</span>${crest(m.away, 26)}</span><span class="led" style="font-size:24px;line-height:1"><span class="ltr">${done.length}<span style="font-size:15px;opacity:.6">/${n}</span></span></span></div>
+      return `<div class="prow" data-k="${m.id}" style="display:block;padding:11px 0"><div class="sb"><span class="row">${crest(m.home, 26)}<span style="font-size:13px;font-weight:700">${esc(tname(m.home))} × ${esc(tname(m.away))}</span>${crest(m.away, 26)}</span><span class="led" style="font-size:24px;line-height:1"><span class="ltr">${done.length}<span style="font-size:15px;opacity:.6">/${n}</span></span></span></div>
         <div class="sb" style="margin-top:4px"><span class="mu">${esc(when(m.kickoff))}</span>${stp}</div>
         <div class="row" style="flex-wrap:wrap;gap:4px;margin-top:7px">${done.map((mb) => av(mb.id, 26)).join('')}${left.map((mb) => `<span style="opacity:.28">${av(mb.id, 26)}</span>`).join('')}</div>
         ${m.open && left.length ? `<div class="mu" style="margin-top:5px;color:var(--violet)"><i class="ti ti-zzz"></i> لسه: ${left.map((mb) => esc(mb.name)).join('، ')}</div>` : ''}</div>`;
@@ -1066,7 +1071,7 @@ function dash() {
   // members
   x += `<div class="ttl" data-k="mt">الأعضاء</div><div class="cd pad0" data-k="mc">${mem.map((m) => {
     const chip = (ok, txt, cls) => `<span class="pill ${ok ? cls : ''}" style="padding:1px 7px">${txt}</span>`;
-    return `<button class="pk" data-k="${m.id}" data-act="adm-member" data-v="${m.id}" style="width:100%;gap:10px;padding:10px 0;justify-content:flex-start">${av(m.id, 38)}<div style="flex:1;min-width:0"><div class="sb"><span class="nm clip">${esc(m.name)} ${m.admin ? '<i class="ti ti-shield-check" style="color:var(--mint)"></i>' : ''}</span><span class="mu" style="white-space:nowrap">${ago(m.seen)}</span></div>
+    return `<button class="prow" data-k="${m.id}" data-act="adm-member" data-v="${m.id}" style="width:100%;gap:10px;padding:10px 0;justify-content:flex-start">${av(m.id, 38)}<div style="flex:1;min-width:0"><div class="sb"><span class="nm clip">${esc(m.name)} ${m.admin ? '<i class="ti ti-shield-check" style="color:var(--mint)"></i>' : ''}</span><span class="mu" style="white-space:nowrap">${ago(m.seen)}</span></div>
       <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${chip(ms.length && m.round_done >= ms.length, `<i class="ti ti-ball-football"></i>${LTR(m.round_done + '/' + ms.length)}`, 'ok')}${chip(m.season === 3, `<i class="ti ti-trophy"></i>${m.season === 3 ? 'الموسم' : LTR((m.season || 0) + '/3')}`, 'yl')}${chip(on.has(m.id), `<i class="ti ti-bell${on.has(m.id) ? '' : '-off'}"></i>`, 'bl')}${m.joker ? chip(true, '<i class="ti ti-cards"></i>جوكر', 'yl') : ''}${chip(m.google, m.google ? '<i class="ti ti-brand-google"></i>' : '<i class="ti ti-key"></i>', 'vi')}<span class="mu" style="margin-inline-start:auto">${m.pts} نقطة</span></div></div></button>`;
   }).join('')}</div>`;
 
@@ -1079,11 +1084,11 @@ function dash() {
     <div class="mu" style="margin-top:6px">بيوصل للي مفعّلين الإشعارات. والتذكير قبل القفل بساعة بيتبعت لوحده.</div></div>`;
 
   const log = a.push.log.filter((l) => M[l.m]).slice(0, 8);
-  if (log.length) x += `<div class="cd pad0" data-k="lg"><div style="font-weight:700;padding-top:10px">آخر الإشعارات</div>${log.map((l) => `<div class="pk" style="display:block"><div class="sb"><span class="row" style="gap:6px">${av(l.m, 22)}<span style="font-size:13px;font-weight:600">${nm(l.m)}</span><span class="pill" style="padding:0 7px">${{ remind: 'تذكير أوتوماتيك', season: 'تذكير الموسم', admin: 'منك', test: 'تجربة' }[l.kind] || ''}</span></span><span class="mu">${ago(l.at)}</span></div><div class="mu">${esc(l.body || l.title)}</div></div>`).join('')}</div>`;
+  if (log.length) x += `<div class="cd pad0" data-k="lg"><div style="font-weight:700;padding-top:10px">آخر الإشعارات</div>${log.map((l) => `<div class="prow" style="display:block"><div class="sb"><span class="row" style="gap:6px">${av(l.m, 22)}<span style="font-size:13px;font-weight:600">${nm(l.m)}</span><span class="pill" style="padding:0 7px">${{ remind: 'تذكير أوتوماتيك', season: 'تذكير الموسم', admin: 'منك', test: 'تجربة' }[l.kind] || ''}</span></span><span class="mu">${ago(l.at)}</span></div><div class="mu">${esc(l.body || l.title)}</div></div>`).join('')}</div>`;
 
   // activity
   const acts = a.activity.filter((q) => M[q.m]).slice(0, 15);
-  if (acts.length) x += `<div class="ttl" data-k="act">آخر النشاط</div><div class="cd pad0" data-k="acc">${acts.map((q) => `<div class="pk"><span class="row" style="gap:7px">${av(q.m, 26)}<span style="font-size:13px">${nm(q.m)} ${q.kind === 'pred' ? `اتوقّع ${esc(tname(q.home))} × ${esc(tname(q.away))}` : q.kind === 'season' ? 'سجّل توقعات الموسم' : 'دخل الشلة'}</span></span><span class="mu" style="white-space:nowrap">${ago(q.at)}</span></div>`).join('')}</div>`;
+  if (acts.length) x += `<div class="ttl" data-k="act">آخر النشاط</div><div class="cd pad0" data-k="acc">${acts.map((q) => `<div class="prow"><span class="row" style="gap:7px">${av(q.m, 26)}<span style="font-size:13px">${nm(q.m)} ${q.kind === 'pred' ? `اتوقّع ${esc(tname(q.home))} × ${esc(tname(q.away))}` : q.kind === 'season' ? 'سجّل توقعات الموسم' : 'دخل الشلة'}</span></span><span class="mu" style="white-space:nowrap">${ago(q.at)}</span></div>`).join('')}</div>`;
 
   // controls
   const link = APP_URL + '?i=' + a.invite;
@@ -1091,7 +1096,7 @@ function dash() {
   x += `<div class="ttl" data-k="ct">التحكم</div><div class="cd" data-k="c1"><div style="font-weight:700;margin-bottom:6px">لينك الدعوة</div><div class="mu ltr" style="display:block;text-align:left;word-break:break-all;margin-bottom:10px">${esc(link)}</div>
     <div class="row" style="flex-wrap:wrap"><button class="b3 am" data-act="share-invite"><i class="ti ti-share"></i> ابعته للشلة</button><button class="b3" data-act="copy" data-v="${esc(link)}"><i class="ti ti-copy"></i> انسخ</button><button class="b3" data-act="adm-newlink"><i class="ti ti-refresh"></i> لينك جديد</button></div></div>
     <div class="cd" data-k="c2"><div style="font-weight:700;margin-bottom:4px">قفل توقعات الموسم</div><div class="mu" style="margin-bottom:8px">دلوقتي: ${esc(fmtDate.format(lock))} الساعة ${esc(fmtTime.format(lock))}</div>
-    <div class="row"><input class="fld" type="datetime-local" id="plock" value="${lv}" style="flex:1;text-align:center;direction:ltr;font-size:15px"><button class="b3" data-act="adm-lock">غيّر</button></div></div>
+    <div class="row"><input class="fld" type="datetime-local" id="plock" value="${lv}" style="flex:1;text-align:center;direction:ltr;font-size:16px"><button class="b3" data-act="adm-lock">غيّر</button></div></div>
     <div class="cd setrow" data-k="c3"><i class="ti ti-refresh-dot" style="color:#9DBBFF"></i><div class="tx"><b>حدّث الماتشات والنتايج</b><span class="mu">بيتحدثوا لوحدهم، ده لو حاسس إن في حاجة متأخرة</span></div><button class="b3" data-act="adm-sync">حدّث</button></div>`;
   x += bigMatchCard();
   return x;
@@ -1099,7 +1104,7 @@ function dash() {
 function bigMatchCard() {
   const cands = (S.st.admin || {}).candidates || [];
   let x = `<div class="cd" data-k="c4"><div style="font-weight:700;margin-bottom:4px">ماتش القمة <i class="ti ti-flame" style="color:var(--gold)"></i></div><div class="mu" style="margin-bottom:6px">ماتشات دوري الأبطال الجاية من بره فرقنا، ضيف اللي يعجبك للجولة</div>`;
-  x += cands.length ? cands.map((m) => `<div class="pk" data-k="${m.id}"><span><span class="row">${crest(m.home, 28)}<span style="font-size:13px;font-weight:600">${esc(tname(m.home))} و${esc(tname(m.away))}</span>${crest(m.away, 28)}</span><span class="mu">${esc(when(m.kickoff))}</span></span><button class="b3 ${m.big ? 'dngt' : 'am'}" data-act="big" data-v="${m.id}" data-on="${m.big ? 0 : 1}">${m.big ? 'شيله' : 'ضيفه'}</button></div>`).join('') : '<div class="mu">مفيش ماتشات أبطال في الأيام الجاية</div>';
+  x += cands.length ? cands.map((m) => `<div class="prow" data-k="${m.id}"><span><span class="row">${crest(m.home, 28)}<span style="font-size:13px;font-weight:600">${esc(tname(m.home))} و${esc(tname(m.away))}</span>${crest(m.away, 28)}</span><span class="mu">${esc(when(m.kickoff))}</span></span><button class="b3 ${m.big ? 'dngt' : 'am'}" data-act="big" data-v="${m.id}" data-on="${m.big ? 0 : 1}">${m.big ? 'شيله' : 'ضيفه'}</button></div>`).join('') : '<div class="mu">مفيش ماتشات أبطال في الأيام الجاية</div>';
   return x + `</div>`;
 }
 function memberSheet(id) {
@@ -1107,7 +1112,7 @@ function memberSheet(id) {
   if (!m) return;
   const on = a.push.on.includes(id), me = id === S.st.me.id;
   const ms = a.round ? a.round.matches : [];
-  const row = (icon, label, val) => `<div class="pk"><span class="row" style="gap:6px"><i class="ti ${icon}" style="color:var(--mu)"></i><span style="font-size:13px">${label}</span></span><span style="font-size:13px;font-weight:700">${val}</span></div>`;
+  const row = (icon, label, val) => `<div class="prow"><span class="row" style="gap:6px"><i class="ti ${icon}" style="color:var(--mu)"></i><span style="font-size:13px">${label}</span></span><span style="font-size:13px;font-weight:700">${val}</span></div>`;
   S.target = id;
   sheet(`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:8px">${av(id, 64)}<div class="h" style="font-size:24px">${esc(m.name)} ${m.admin ? '<i class="ti ti-shield-check" style="color:var(--mint)"></i>' : ''}</div><div class="mu">دخل الشلة ${esc(fmtDate.format(new Date(m.joined)))} · آخر ظهور ${ago(m.seen)}</div></div>
     ${row('ti-login', 'بيدخل بـ', m.google ? 'جوجل' : 'اسم ورقم سري')}
@@ -1215,7 +1220,7 @@ function openPack(rid) {
       requestAnimationFrame(stepFn);
     } else FX.haptic(c.party ? 'big' : c.sad ? 'warn' : 'tap');
     if (c.party) setTimeout(() => FX.confetti({ y: 0.42, count: 120, colors: [c.c, '#FFFFFF', '#FFB224', '#FF2E97'] }), 350);
-    busy = true; setTimeout(() => { busy = false; }, 550);
+    busy = true; setTimeout(() => { busy = false; }, FX.RM() ? 200 : 550);
   };
   const advance = () => {
     if (busy || gone) return;
@@ -1520,7 +1525,7 @@ const act = {
       signedIn(d.token);
     } catch (e) { errEl.textContent = errText(e); el.disabled = false; }
   },
-  reload() { app.innerHTML = BOOT(''); load(); },
+  reload() { if (!TOKEN) return renderAuth(); app.innerHTML = BOOT(''); load(); },
   'push-on'(_, el) { enablePush(el); },
   photo(v) { pickPhoto(v || null); },
   'photo-del'(v) { deletePhoto(v || null); },
@@ -1610,7 +1615,12 @@ function tick() {
   const left = +el.dataset.t - Date.now(), txt = dur(left);
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle('dd', left >= 86400000);
-  if (left <= 0 && !S.reloading) { S.reloading = true; setTimeout(() => { S.reloading = false; load(true); }, 4000); }
+  if (left <= 0 && !S.reloading) {
+    // kick-off reached: ask the server for the new state; back off if a wrong phone clock keeps us here
+    S.reloading = true;
+    S.cdN = S.cdT === el.dataset.t ? (S.cdN || 0) + 1 : 0; S.cdT = el.dataset.t;
+    setTimeout(() => { S.reloading = false; load(true); }, Math.min(60000, 4000 * 2 ** S.cdN));
+  }
 }
 setInterval(tick, 1000);
 let lastPoll = Date.now();

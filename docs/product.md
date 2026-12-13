@@ -1,7 +1,7 @@
 # Fasyazy — product decisions (source of truth)
 
 Owner: Bavly (manager, not a developer — explain things simply, in Egyptian Arabic, one step at a time).
-Last updated: 2026-12-08.
+Last updated: 2026-12-13.
 
 ## What it is
 A private, just-for-fun football predictions app for Bavly and his friends (max ~30 people).
@@ -98,18 +98,43 @@ End of season: فحل الموسم / أبو جيصة الموسم + an awards "p
 - ESPN team ids: Barcelona 83, Real Madrid 86, Chelsea 363, Man United 360, Man City 382, Arsenal 359, Liverpool 364.
 - First goalscorer = first goal that is not an own goal (penalty shoot-outs ignored).
 
-## Design direction (approved 2026-12-08)
-See docs/design-prototype.html (open in a phone-sized browser). It's the reference for structure and feel:
-- Dark indigo base #120B2E, cards #1E1546, accent lime #C6F432, pink #FF4D8D, yellow #FFD23F, cyan #3DDCFF, lilac #B9A3FF.
-- Fonts: Lalezar (headings, numbers), Cairo (body). Arabic, RTL.
-- Bottom nav: الرئيسية · توقّع · الترتيب · خزانتي.
-- Home = round dashboard (live countdown to lock, "your picks 3/5" progress, joker, continue button),
-  ticker, "لسه ماتوقعوش", current فحل / أبو جيصة, round fixtures grid with done/not-done marks.
-- Predict = one match at a time, pager 1/5, big score boxes, joker row, save → "اتسجل!" burst → group opinion.
-- Rankings = round/season toggle, podium for top 3 with title stickers, list below, Simeone row.
-- Cabinet = title counts grid, season picks with crests, countdown to the end-of-season party.
-In the prototype crests are colored circles; the real app uses the provider's crest images.
-Bavly said design tweaks can come later — build, then iterate.
+## Design direction (v6, 2026-12-13 — replaces the 2026-12-08 look)
+Bavly asked for a big visual and experience upgrade and gave full freedom: "ما عنديش مشكلة لو غيّرت الألوان / الهوية…
+عايزك تبهرني وتفاجئني". The indigo + lime look was dropped (it read like the Premier League / fantasy apps).
+docs/design-prototype.html is now only the reference for structure and flow; the look is defined in site/style.css.
+He has not reacted to v6 yet — treat everything in this section as built, awaiting his feedback.
+
+Identity: "the corner café on match night". Three materials, each with one job:
+- NEON (the sign): the logo and the celebration headlines. Font Rakkas (a ruq'ah sign-painter's hand), white-hot
+  text with a coloured glow. Pink by default; amber / mint / violet for moments.
+- LED board (live facts): ticker, countdown, scores, score boxes, points. Font Handjet (variable, ELGR axis).
+  Amber = waiting or draft, red = live, mint = saved or earned, white = final.
+- Stickers and tickets (the game): titles are die-cut stickers with their own drawn emblems (site/art.js), the
+  prediction is a printed ticket with a perforation, the round result is a sealed pack.
+Reading text is Cairo; headings and sticker text are Lalezar.
+Palette: night plum #130A1E (cards #1E1330 / #2A1B42), ink #FFF5E9, muted #B7A3CC, pink #FF2E97, amber #FFB224
+(main button), mint #3BF0B5 (saved / success), blue #5C8DFF, red #FF4A3D (live), violet #B88CFF, gold #FFC83D.
+Title sticker colours: فحل gold, نائب فحل light blue, أبو جيصة pink, اتنين قبص هنا mint, عادل سيميوني violet, joker orange.
+App icon: the neon letter ف with an amber dot on plum.
+
+Moments and behaviour added in v6:
+- باكو الجولة: when a round ends, each member opens a sealed pack (tear → cards: points count-up, rank in the
+  round, exact hits, own titles, the round podium). It replaces the old title pop-ups. Until a member opens it
+  the app does not spoil the round for them (ticker, titles card and the round table stay sealed; the table has
+  "وريني الترتيب على طول" to skip). It can be replayed from the home card ("الباكو تاني").
+- Goal moment: if a tracked match's score changes while the app is open, a full-screen neon "جووول" with the
+  new score and what it means for your own pick.
+- "لو خلص كده +N": during a live match everyone's pick shows the points it would earn if it ended now.
+- Exact hit ("اتنين قبص هنا!") celebrates right away while the round is still running; once the round is over
+  the pack does the reveal instead.
+- Prediction ticket: steppers, LED digits (amber draft → mint saved), "اتسجّل" stamp, gold ×2 joker sticker.
+- Player card and stickers have a holographic shine that follows the phone's tilt (iPhone asks permission once,
+  from خزانتي) or a finger drag.
+- Install guide sheet with numbered steps for iPhone (Safari) and Android (Chrome).
+- Small things: pull down to refresh, light vibration on actions (where the phone supports it), messages appear
+  at the top, sheets can be dragged down to close, the bottom bar slides between tabs, the screen no longer
+  flickers on refresh, an expired session goes straight to the sign-in screen.
+- Respects "reduce motion": no confetti, no flying cards, everything still works.
 
 ## Rules for working with Bavly
 - Work in small slices; each slice gets a preview link he can open on his phone before moving on.
